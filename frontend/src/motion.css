@@ -1,0 +1,120 @@
+@media (prefers-reduced-motion: no-preference) {
+  .topbar-inner { animation: arrive 420ms var(--enter) both; }
+  .nav-indicator { transition: transform 360ms var(--move); }
+
+  .route-page:not([hidden]) { animation: route-in 270ms var(--enter) both; }
+  .headline-lead > span { animation: lead-in 620ms var(--enter) 30ms both; }
+  .rotating-word { animation: appear 360ms ease 115ms both; }
+  .rotating-word > span {
+    animation: word-cycle 12.8s linear infinite both;
+    animation-delay: var(--word-delay, -.48s);
+  }
+  .rotating-word > span:nth-child(2) { --word-delay: -10.08s; }
+  .rotating-word > span:nth-child(3) { --word-delay: -6.88s; }
+  .rotating-word > span:nth-child(4) { --word-delay: -3.68s; }
+  .rotating-word[data-playing="false"] > span { animation-play-state: paused; }
+
+  .intro-copy > p { animation: arrive 480ms var(--enter) 120ms both; }
+  .flow { animation: arrive 480ms var(--enter) 100ms both; }
+  .flow li { animation: arrive 370ms var(--enter) calc(115ms + var(--flow-order, 0) * 35ms) both; }
+  .flow li:nth-child(2) { --flow-order: 1; }
+  .flow li:nth-child(3) { --flow-order: 2; }
+  .studio-grid > .composer { animation: arrive 490ms var(--enter) 130ms both; }
+  .preview-column { animation: arrive 480ms var(--enter) 175ms both; }
+  .workspace-heading h1 { animation: route-in 420ms var(--enter) both; }
+  .workspace-heading p { animation: arrive 400ms var(--enter) 65ms both; }
+  .workspace-results { animation: arrive 420ms var(--enter) 85ms both; }
+  .workspace-summary { animation: arrive 440ms var(--enter) 125ms both; }
+  .workspace-list > article, .empty-state { animation: arrive 380ms var(--enter) both; }
+  .workspace-list > article:nth-child(2) { animation-delay: 35ms; }
+  .workspace-list > article:nth-child(3) { animation-delay: 60ms; }
+
+  .button, .icon-button, .text-link, .example-chip {
+    transition: transform 160ms var(--move), color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  }
+  :is(.button, .icon-button, .text-link, .example-chip):not(:disabled):active { transform: translateY(1px) scale(.985); }
+  :is(.text-link, .button) > svg { transition: transform 190ms var(--move); }
+  .text-link:not(:disabled):hover > svg:last-child { transform: translateX(3px); }
+  :is(select, textarea, .comment-form input, .dropzone) { transition: border-color 160ms ease, background-color 180ms ease; }
+  .upload-icon { transition: transform 230ms var(--move); }
+  .dropzone--active .upload-icon { transform: translateY(-2px); }
+  .selected-image img, .dropzone--filled, .tone-row { animation: arrive 320ms var(--enter) both; }
+
+  .preview-media { transition: height 400ms var(--move); }
+  .preview-photo { opacity: 0; }
+  .preview-photo[data-loaded="true"] { animation: photo-in 530ms var(--enter) both; }
+  .preview-copy[data-generated="true"] { animation: appear 400ms ease both; }
+  .caption-progress, .notice, .estimate-result, .comment { animation: arrive 300ms var(--enter) both; }
+  .progress-track::after { animation: loading-sweep 1.25s ease-in-out infinite; }
+  .spinner { animation: spin 750ms linear infinite; }
+
+  .disclosure summary > svg:last-child { transition: transform 220ms var(--move); }
+  .disclosure::details-content {
+    opacity: 0;
+    transform: translateY(-3px);
+    transition: opacity 200ms ease, transform 200ms var(--move), content-visibility 200ms allow-discrete;
+  }
+  .disclosure[open]::details-content { opacity: 1; transform: none; }
+
+  .score-row--strongest .score-track > span, .score-details[open] .score-track > span {
+    animation: fill-score 580ms var(--enter) both;
+  }
+  .score-list > li:nth-child(2) .score-track > span { animation-delay: 35ms; }
+  .score-list > li:nth-child(3) .score-track > span { animation-delay: 60ms; }
+  .collection-loading { animation: appear 170ms ease 85ms both; }
+  .skeleton-card span { animation: skeleton-pulse 1.55s ease-in-out infinite alternate; }
+  .skeleton-card span:nth-child(even) { animation-delay: 100ms; }
+
+  .help-dialog {
+    opacity: 0;
+    transform: translateY(9px) scale(.985);
+    transition: opacity 210ms ease, transform 270ms var(--move),
+      display 270ms allow-discrete, overlay 270ms allow-discrete;
+  }
+  .help-dialog[open] { opacity: 1; transform: none; }
+  .help-dialog::backdrop {
+    background: #33251d00;
+    transition: background-color 245ms ease, display 270ms allow-discrete, overlay 270ms allow-discrete;
+  }
+  .help-dialog[open]::backdrop { background: #33251d82; }
+
+  @starting-style {
+    .help-dialog[open] { opacity: 0; transform: translateY(9px) scale(.985); }
+    .help-dialog[open]::backdrop { background: #33251d00; }
+  }
+
+  .toast { animation: toast-life var(--toast-duration) var(--move) both; }
+  .toast > span { animation: confirm-in 420ms var(--enter) 75ms both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotating-word > span:not(:first-child), .intro-copy .motion-toggle { display: none; }
+}
+
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes route-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes lead-in { from { transform: translateY(.45em); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+@keyframes word-cycle {
+  0% { opacity: 0; transform: translateY(36%); animation-timing-function: var(--enter); }
+  3.75%, 22% { opacity: 1; transform: translateY(0); }
+  22% { animation-timing-function: var(--leave); }
+  25.25%, 100% { opacity: 0; transform: translateY(-36%); }
+}
+
+@keyframes photo-in {
+  from { opacity: 0; transform: scale(1.025); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes loading-sweep { from { transform: translateX(-110%); } to { transform: translateX(190%); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fill-score { from { transform: scaleX(0); } to { transform: scaleX(var(--score)); } }
+@keyframes skeleton-pulse { from { opacity: .65; } to { opacity: 1; } }
+@keyframes toast-life {
+  0% { opacity: 0; transform: translateY(9px); }
+  6%, 93% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(5px); }
+}
+@keyframes confirm-in { from { transform: scale(.75); } to { transform: scale(1); } }
