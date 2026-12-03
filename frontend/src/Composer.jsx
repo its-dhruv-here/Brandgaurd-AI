@@ -4,7 +4,6 @@ import { DraftIntro } from "./Demo";
 import SampleGallery, { SAMPLE_PHOTOS } from "./SampleGallery";
 import { Icon, Notice, Spinner, useLongWait } from "./ui";
 
-const DRAFT_KEY = "brandguard.draft";
 const CAPTION_LIMIT = 2200;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -18,18 +17,18 @@ const TONES = {
 };
 const CAPTION_STYLES = { hook: "Hook-first", story: "Story", conversation: "Question" };
 const EMPTY_DRAFT = { caption: "", tone: "default", hasCta: false };
+const ACTION_PROMPT = /(?:^|[.!?]\s+|\n)\s*(?:please\s+)?(?:tell (?:us|me)|let (?:us|me) know|comment below|leave a comment|share (?:this|your)|save (?:this|the)|tag (?:a|your)|link in bio|shop now|swipe up|tap the link|follow us)\b/i;
 
-function readDraft() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY));
-    return {
-      caption: typeof saved?.caption === "string" ? saved.caption.slice(0, CAPTION_LIMIT) : "",
-      tone: Object.hasOwn(TONES, saved?.tone) ? saved.tone : "default",
-      hasCta: saved?.hasCta === true,
-    };
-  } catch {
-    return EMPTY_DRAFT;
-  }
+function detectsCallToAction(caption) {
+  const text = caption.replace(/https?:\/\/\S+/gi, "").trim();
+  return /[?？]/u.test(text) || ACTION_PROMPT.test(text);
+}
+
+async function getImageUpload(file) {
+  if (!file?.url) return file;
+  const response = await fetch(file.url);
+  if (!response.ok) throw new Error("The sample photo could not load. Try uploading a photo.");
+  return new File([await response.blob()], file.name, { type: file.type });
 }
 
 function Upload({ input, file, imageUrl, error, onSelect, disabled }) {
@@ -119,47 +118,56 @@ function Preview({ caption, imageUrl, fileName, captionRevision, onImageError })
   );
 }
 
-function Engagement({ disabled, readOnly, pending, hashtagCount, hasCta, onCtaChange, estimate, error, onEstimate }) {
+function DraftFeedback({ disabled, readOnly, pending, hashtagCount, hasCta, onCtaChange, review, error, onReview }) {
   return (
-    <details className="engagement disclosure">
-      <summary><Icon name="chart" size={17} /> Engagement estimate <Icon name="chevronDown" size={15} /></summary>
+    <details className="draft-feedback disclosure">
+      <summary><Icon name="edit" size={17} /> Draft feedback <Icon name="chevronDown" size={15} /></summary>
       <div className="disclosure-body">
-        <div className="estimate-inputs">
+        <div className="feedback-inputs">
           <span>{hashtagCount} {hashtagCount === 1 ? "hashtag" : "hashtags"}</span>
-          <label><input type="checkbox" checked={hasCta} disabled={readOnly} onChange={(event) => onCtaChange(event.target.checked)} /> Includes a call to action</label>
+          <label><input type="checkbox" autoComplete="off" checked={hasCta} disabled={readOnly} onChange={(event) => onCtaChange(event.target.checked)} /> Includes a call to action</label>
         </div>
-        <button className="button button--outline" type="button" disabled={disabled || pending} onClick={onEstimate}>
-          {pending && <Spinner />}{pending ? "Estimating…" : "Estimate engagement"}
+        <button className="button button--outline" type="button" disabled={disabled || pending} onClick={onReview}>
+          {pending && <Spinner />}{pending ? "Reviewing…" : "Review draft"}
         </button>
         <Notice error>{error}</Notice>
-        {estimate && (estimate.predicted_engagement_score === null ? (
-          <div className="estimate-result estimate-result--unavailable" role="status">
-            <strong>Model unavailable</strong>
-            <p>The engagement model needs training before it can estimate a score. See the project README for setup.</p>
-          </div>
-        ) : (
-          <div className="estimate-result" role="status"><span>Predicted score</span><strong>{estimate.predicted_engagement_score}</strong></div>
-        ))}
+        {review && <FeedbackResult review={review} />}
       </div>
     </details>
   );
 }
 
+function FeedbackResult({ review }) {
+  const { predicted_engagement_score: likes, caption_feedback: feedback } = review;
+  return (
+    <div role="status">
+      {feedback ? (
+        <dl className="feedback-result">
+          {feedback.map(({ label, detail }) => (
+            <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>
+          ))}
+        </dl>
+      ) : <Notice>Restart the backend to load draft feedback.</Notice>}
+      {likes !== null && <div className="estimate-result"><span>Estimated likes</span><strong>{likes}</strong></div>}
+    </div>
+  );
+}
+
 export default function Composer({ active, onPublish }) {
-  const [draft, setDraft] = useState(readDraft);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [file, setFile] = useState(null);
   const [imageUrl, setImageUrl] = useState("");
+  const [imageDescription, setImageDescription] = useState("");
   const [imageError, setImageError] = useState("");
   const [captionMessage, setCaptionMessage] = useState(null);
   const [captionOptions, setCaptionOptions] = useState([]);
   const [captionRevision, setCaptionRevision] = useState(0);
   const [publishError, setPublishError] = useState("");
-  const [estimate, setEstimate] = useState(null);
-  const [estimateError, setEstimateError] = useState("");
-  const [busy, setBusy] = useState({ caption: false, estimate: false, publish: false });
-  const [saveLabel, setSaveLabel] = useState("Draft saved locally");
+  const [review, setReview] = useState(null);
+  const [reviewError, setReviewError] = useState("");
+  const [busy, setBusy] = useState({ caption: false, review: false, publish: false });
   const captionVersion = useRef(0);
-  const estimateVersion = useRef(0);
+  const reviewVersion = useRef(0);
   const captionInput = useRef(null);
   const imageInput = useRef(null);
   const composerTitle = useRef(null);
@@ -170,15 +178,6 @@ export default function Composer({ active, onPublish }) {
   useLayoutEffect(() => {
     if (!active && sampleDialog.current.open) sampleDialog.current.close();
   }, [active]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      setSaveLabel("Draft saved locally");
-    } catch {
-      setSaveLabel("Draft storage unavailable");
-    }
-  }, [draft]);
 
   useEffect(() => {
     if (!file || file.url) {
@@ -194,10 +193,10 @@ export default function Composer({ active, onPublish }) {
     setBusy((current) => ({ ...current, [action]: value }));
   }
 
-  function invalidateEstimate() {
-    estimateVersion.current += 1;
-    setEstimate(null);
-    setEstimateError("");
+  function invalidateReview() {
+    reviewVersion.current += 1;
+    setReview(null);
+    setReviewError("");
   }
 
   function updateDraft(changes) {
@@ -205,7 +204,8 @@ export default function Composer({ active, onPublish }) {
     setCaptionMessage(null);
     setPublishError("");
     if ("tone" in changes) setCaptionOptions([]);
-    if ("caption" in changes || "hasCta" in changes) invalidateEstimate();
+    if ("caption" in changes || "hasCta" in changes) invalidateReview();
+    if ("caption" in changes) changes = { hasCta: detectsCallToAction(changes.caption), ...changes };
     setDraft((current) => ({ ...current, ...changes }));
   }
 
@@ -219,6 +219,8 @@ export default function Composer({ active, onPublish }) {
       return;
     }
     captionVersion.current += 1;
+    invalidateReview();
+    setImageDescription("");
     setImageError("");
     setCaptionMessage(null);
     setCaptionOptions([]);
@@ -227,7 +229,7 @@ export default function Composer({ active, onPublish }) {
 
   function useExample() {
     setCaptionOptions([]);
-    updateDraft({ caption: file?.caption ?? SAMPLE_PHOTOS[0].caption, hasCta: true });
+    updateDraft({ caption: file?.caption ?? SAMPLE_PHOTOS[0].caption });
     setCaptionRevision((revision) => revision + 1);
     captionInput.current.focus();
   }
@@ -245,7 +247,7 @@ export default function Composer({ active, onPublish }) {
   }
 
   function pickCaption(caption) {
-    updateDraft({ caption, hasCta: caption.trimEnd().endsWith("?") });
+    updateDraft({ caption });
     setCaptionRevision((revision) => revision + 1);
   }
 
@@ -254,15 +256,11 @@ export default function Composer({ active, onPublish }) {
     setCaptionMessage(null);
     setPending("caption", true);
     try {
-      let image = file;
-      if (file.url) {
-        const response = await fetch(file.url);
-        if (!response.ok) throw new Error("The sample photo could not load. Try uploading a photo.");
-        image = new File([await response.blob()], file.name, { type: file.type });
-      }
+      const image = await getImageUpload(file);
       if (captionVersion.current !== version) return;
       const result = await generateCaption(image, draft.tone);
       if (captionVersion.current !== version) return;
+      if (typeof result.image_description === "string") setImageDescription(result.image_description);
       if (typeof result.caption !== "string" || !result.caption.trim()) {
         throw new Error("The caption model returned an empty caption. Try a different photo.");
       }
@@ -296,20 +294,26 @@ export default function Composer({ active, onPublish }) {
     }
   }
 
-  async function handleEstimate() {
-    const version = estimateVersion.current;
-    setEstimateError("");
-    setPending("estimate", true);
+  async function handleReview() {
+    const version = reviewVersion.current;
+    setReviewError("");
+    setPending("review", true);
     try {
-      const result = await predictEngagement(draft.caption.trim(), hashtagCount, draft.hasCta);
-      if (result.predicted_engagement_score !== null && !Number.isFinite(result.predicted_engagement_score)) {
-        throw new Error("The API returned an invalid engagement score. Try again.");
+      const image = imageDescription ? null : await getImageUpload(file);
+      if (reviewVersion.current !== version) return;
+      const result = await predictEngagement(draft.caption.trim(), hashtagCount, draft.hasCta, imageDescription, image);
+      const { predicted_engagement_score: likes, caption_feedback: feedback } = result;
+      if ((likes !== null && !Number.isFinite(likes)) || (feedback !== undefined && !Array.isArray(feedback))) {
+        throw new Error("The API returned invalid draft feedback. Try again.");
       }
-      if (estimateVersion.current === version) setEstimate(result);
+      if (reviewVersion.current === version) {
+        if (typeof result.image_description === "string") setImageDescription(result.image_description);
+        setReview(result);
+      }
     } catch (error) {
-      if (estimateVersion.current === version) setEstimateError(error.message);
+      if (reviewVersion.current === version) setReviewError(error.message);
     } finally {
-      setPending("estimate", false);
+      setPending("review", false);
     }
   }
 
@@ -342,7 +346,7 @@ export default function Composer({ active, onPublish }) {
             <button className="text-link sample-caption" type="button" disabled={busy.publish || Boolean(draft.caption)}
               title={draft.caption ? "Clear the caption to use the example." : undefined} onClick={useExample}>Use sample caption</button>
           </header>
-          <form className="composer-form" onSubmit={handlePublish}>
+          <form className="composer-form" autoComplete="off" onSubmit={handlePublish}>
             <div className="field caption-field">
               <div className="field-heading">
                 <label htmlFor="caption" className="field-label">Caption</label>
@@ -380,14 +384,14 @@ export default function Composer({ active, onPublish }) {
             {busy.caption && (
               <div className="caption-progress" role="status">
                 <span className="progress-track" aria-hidden="true" />
-                {captionWaiting ? "The first caption can take a few minutes while the model downloads." : "Writing a caption from your photo…"}
+                {captionWaiting ? "Still working on your caption. The first model download can take a few minutes." : "Writing a caption from your photo…"}
               </div>
             )}
             <Notice error={captionMessage?.error} success={captionMessage?.success}>{captionMessage?.text}</Notice>
             <Notice error>{publishError}</Notice>
 
             <footer className="composer-footer">
-              <span className="save-label">{draft.caption.trim() ? saveLabel : "Drafts save in this browser."}</span>
+              <span className="save-label">Reloading clears the draft.</span>
               <button type="submit" className="button button--primary" disabled={!draft.caption.trim() || busy.publish || busy.caption}>
                 {busy.publish ? "Saving…" : "Save post"} {busy.publish ? <Spinner /> : <Icon name="arrowRight" size={18} />}
               </button>
@@ -398,9 +402,9 @@ export default function Composer({ active, onPublish }) {
         <div className="preview-column">
           <Preview caption={draft.caption} imageUrl={imageUrl} fileName={file?.name}
             captionRevision={captionRevision} onImageError={handlePreviewError} />
-          <Engagement hashtagCount={hashtagCount} hasCta={draft.hasCta} readOnly={busy.publish}
-            onCtaChange={(hasCta) => updateDraft({ hasCta })} disabled={!draft.caption.trim() || busy.publish}
-            pending={busy.estimate} estimate={estimate} error={estimateError} onEstimate={handleEstimate} />
+          <DraftFeedback hashtagCount={hashtagCount} hasCta={draft.hasCta} readOnly={busy.publish}
+            onCtaChange={(hasCta) => updateDraft({ hasCta })} disabled={!draft.caption.trim() || busy.publish || busy.caption}
+            pending={busy.review} review={review} error={reviewError} onReview={handleReview} />
         </div>
       </div>
       <SampleGallery dialogRef={sampleDialog} selectedUrl={file?.url} onSelect={loadSample} />

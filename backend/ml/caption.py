@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+from collections import OrderedDict
 from threading import Lock
 
 from PIL import Image
@@ -23,31 +24,65 @@ _TONE_INSTRUCTIONS = {
 _model_lock = Lock()
 _processor = None
 _model = None
+_description_lock = Lock()
+_descriptions: OrderedDict[bytes, str] = OrderedDict()
+_DESCRIPTION_CACHE_SIZE = 32
 
 
-def _load():
+def _load(*, cache_only: bool = False):
     global _processor, _model
     with _model_lock:
         if _model is None:
+            from huggingface_hub import snapshot_download
             from transformers import BlipForConditionalGeneration, BlipProcessor
 
             logger.info("Loading the BLIP image caption model")
-            processor = BlipProcessor.from_pretrained(_MODEL_NAME)
-            model = BlipForConditionalGeneration.from_pretrained(_MODEL_NAME)
+            try:
+                cached_path = snapshot_download(_MODEL_NAME, local_files_only=True)
+                processor = BlipProcessor.from_pretrained(cached_path, local_files_only=True)
+                model = BlipForConditionalGeneration.from_pretrained(cached_path, local_files_only=True)
+            except OSError:
+                if cache_only:
+                    raise
+                processor = BlipProcessor.from_pretrained(_MODEL_NAME)
+                model = BlipForConditionalGeneration.from_pretrained(_MODEL_NAME)
             model.eval()
             _processor, _model = processor, model
     return _processor, _model
 
 
-def generate_caption_options(image: Image.Image, tone: str = "default") -> tuple[dict[str, str], bool]:
-    import torch
+def preload_caption_model():
+    try:
+        _load(cache_only=True)
+    except OSError:
+        logger.info("BLIP is not cached. It will load on the first caption request.")
+    except Exception:
+        logger.exception("Caption model warmup failed")
 
-    processor, model = _load()
-    inputs = processor(image, return_tensors="pt")
-    with torch.inference_mode():
-        output = model.generate(**inputs, max_new_tokens=24, repetition_penalty=1.5)
 
-    description = processor.decode(output[0], skip_special_tokens=True).strip()
+def describe_image(image: Image.Image, *, image_key: bytes | None = None) -> str:
+    # Check the cache and run inference together so duplicate requests share one description.
+    with _description_lock:
+        if image_key is not None and image_key in _descriptions:
+            _descriptions.move_to_end(image_key)
+            return _descriptions[image_key]
+
+        import torch
+
+        processor, model = _load()
+        inputs = processor(image, return_tensors="pt")
+        with torch.inference_mode():
+            output = model.generate(**inputs, max_new_tokens=24, repetition_penalty=1.5)
+
+        description = processor.decode(output[0], skip_special_tokens=True).strip()
+        if image_key is not None and description:
+            _descriptions[image_key] = description
+            if len(_descriptions) > _DESCRIPTION_CACHE_SIZE:
+                _descriptions.popitem(last=False)
+        return description
+
+
+def write_caption_options(description: str, tone: str) -> tuple[dict[str, str], bool]:
     if not description:
         return {}, False
 

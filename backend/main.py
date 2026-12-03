@@ -1,18 +1,33 @@
 """BrandGuard AI API. Run with `uvicorn main:app --reload --port 8000`."""
 
+import asyncio
 import io
 import logging
+from contextlib import asynccontextmanager, suppress
+from hashlib import sha256
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
-from ml.caption import generate_caption_options
+from ml.caption import describe_image, preload_caption_model, write_caption_options
 from ml.engagement import predict_engagement
 from ml.toxicity import classify_comment
 
-app = FastAPI(title="BrandGuard AI")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    warmup = asyncio.create_task(run_in_threadpool(preload_caption_model))
+    try:
+        yield
+    finally:
+        warmup.cancel()
+        with suppress(asyncio.CancelledError):
+            await warmup
+
+
+app = FastAPI(title="BrandGuard AI", lifespan=lifespan)
 logger = logging.getLogger(__name__)
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -38,8 +53,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/api/caption")
-def caption_endpoint(image: UploadFile = File(...), tone: str = Form("default")):
+def read_image(image: UploadFile) -> tuple[Image.Image, bytes]:
     image_bytes = image.file.read(MAX_IMAGE_BYTES + 1)
     if len(image_bytes) > MAX_IMAGE_BYTES:
         raise HTTPException(413, "Choose an image that is 10 MB or smaller.")
@@ -55,10 +69,16 @@ def caption_endpoint(image: UploadFile = File(...), tone: str = Form("default"))
         raise HTTPException(413, "Choose an image with 64 megapixels or fewer.") from error
     except (UnidentifiedImageError, OSError, ValueError) as error:
         raise HTTPException(422, "This image could not be read. Choose a valid JPEG, PNG, or WebP.") from error
+    return pil_image, sha256(image_bytes).digest()
 
+
+@app.post("/api/caption")
+def caption_endpoint(image: UploadFile = File(...), tone: str = Form("default")):
+    pil_image, image_key = read_image(image)
     try:
         with pil_image:
-            options, tone_applied = generate_caption_options(pil_image, tone=tone)
+            description = describe_image(pil_image, image_key=image_key)
+        options, tone_applied = write_caption_options(description, tone)
     except Exception as error:
         logger.exception("Caption generation failed")
         raise HTTPException(503, "Caption generation is unavailable. Check the backend and try again.") from error
@@ -67,6 +87,7 @@ def caption_endpoint(image: UploadFile = File(...), tone: str = Form("default"))
         "tone": tone,
         "tone_applied": tone_applied,
         "options": options,
+        "image_description": description,
     }
 
 
@@ -136,13 +157,33 @@ def set_comment_status(comment_id: int, status: str):
 
 @app.post("/api/predict-engagement")
 def engagement_endpoint(
-    caption: str = Form(...), hashtag_count: int = Form(0, ge=0), has_cta: bool = Form(False)
+    caption: str = Form(...),
+    hashtag_count: int = Form(0, ge=0),
+    has_cta: bool = Form(False),
+    image_description: str = Form("", max_length=500),
+    image: UploadFile | None = File(None),
 ):
     caption = caption.strip()
     if not caption:
-        raise HTTPException(422, "Write a caption before predicting engagement.")
+        raise HTTPException(422, "Write a caption before reviewing the draft.")
+
+    description = image_description.strip()
+    if image is not None and not description:
+        pil_image, image_key = read_image(image)
+        try:
+            with pil_image:
+                description = describe_image(pil_image, image_key=image_key)
+        except Exception:
+            logger.exception("Photo analysis for draft feedback failed")
+
     try:
-        return predict_engagement(caption, hashtag_count, has_cta)
+        result = predict_engagement(caption, hashtag_count, has_cta, image_description=description)
     except Exception as error:
         logger.exception("Engagement prediction failed")
-        raise HTTPException(503, "Engagement prediction is unavailable. Check the backend and try again.") from error
+        raise HTTPException(503, "Draft feedback is unavailable. Check the backend and try again.") from error
+    if image is not None and not description:
+        result["caption_feedback"].insert(0, {
+            "label": "Photo detail",
+            "detail": "Photo analysis is unavailable. Try again to check the photo.",
+        })
+    return {**result, "image_description": description}

@@ -127,16 +127,24 @@ _FALLBACK = Angles(
 OPTION_STYLES = ("hook", "story", "conversation")
 
 
+def _scene_for(description: str) -> Angles:
+    return next(
+        (angles for pattern, angles in _SCENES if re.search(rf"\b(?:{pattern})\b", description, re.IGNORECASE)),
+        _FALLBACK,
+    )
+
+
+def suggest_question(description: str) -> str:
+    return _scene_for(description).question
+
+
 def local_options(description: str, tone: str) -> dict[str, str]:
     cleaned = " ".join(description.split()).rstrip(".!? ")
     cleaned = re.sub(
         r"^(?:there (?:is|are)\s+|(?:(?:a|an|the)\s+)?(?:photo(?:graph)?|picture|image) of\s+)",
         "", cleaned, flags=re.IGNORECASE,
     )
-    scene = next(
-        (angles for pattern, angles in _SCENES if re.search(rf"\b(?:{pattern})\b", cleaned, re.IGNORECASE)),
-        _FALLBACK,
-    )
+    scene = _scene_for(cleaned)
     cleaned = re.sub(r"^a bunch of\s+", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\b(?:sitting |resting )?on top of\b", "on", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\blaying on\b", "lying on", cleaned, flags=re.IGNORECASE)

@@ -44,5 +44,5 @@ export const addComment = (postId, text) => request(`posts/${postId}/comments`, 
 export const getReviewQueue = () => request("review-queue");
 export const approveComment = (id) => request(`review-queue/${id}/approve`, {});
 export const rejectComment = (id) => request(`review-queue/${id}/reject`, {});
-export const predictEngagement = (caption, hashtag_count, has_cta) =>
-  request("predict-engagement", { caption, hashtag_count, has_cta });
+export const predictEngagement = (caption, hashtag_count, has_cta, image_description, image) =>
+  request("predict-engagement", { caption, hashtag_count, has_cta, image_description, image });

@@ -66,10 +66,11 @@ The **Demo guide** in the app includes the same walkthrough. The sample gallery 
 
 ### What to expect
 
-- The caption and toxicity models download from Hugging Face on first use. The moderation model weights are about 438 MB, so the first comment check can take several minutes. [Model files](https://huggingface.co/unitary/toxic-bert/tree/main)
-- BLIP describes the photo. The local caption writer uses that description to make three social captions in the selected tone. If `GROQ_API_KEY` is set, Groq can write the three alternatives, and the app falls back to the local writer if the request fails.
-- The engagement card reports when a trained model is unavailable. Train one using the instructions below.
-- Draft text and settings are saved in your browser. Uploaded images stay in your draft preview and are sent to the backend when you request caption generation.
+- BLIP downloads about 944 MiB of model weights the first time you generate a caption on a fresh setup. On later starts the backend loads the cached model in the background while the app is available. It remembers recent image descriptions for the life of the backend process, so changing the tone for a photo can skip image analysis.
+- The local caption writer uses BLIP's description to make three social captions in the selected tone. If `GROQ_API_KEY` is set, Groq can write the alternatives with a separate network request. The app falls back to the local writer if the request fails.
+- The moderation model downloads on first use. Its weights are about 438 MB, so the first comment check can take several minutes. [Model files](https://huggingface.co/unitary/toxic-bert/tree/main)
+- **Draft feedback** uses BLIP’s photo description to point out details in your caption and suggest a question for the subject. It also checks the caption's length, hashtags, punctuation, and call to action. To enable estimated likes in the same panel, train a Random Forest model with the Instagram dataset instructions below.
+- Reloading the page clears the unsaved draft, including its photo and caption settings. Photos are sent to the backend for caption generation or draft feedback.
 - The backend stores captions and comments in memory for the demo. They reset when the backend restarts.
 
 ---
@@ -126,10 +127,14 @@ USE_PRETRAINED = False
 Restart the backend (`Ctrl+C` in that terminal, then `uvicorn main:app --reload --port 8000` again). Now the app uses YOUR model, not the borrowed one.
 
 ### Step 13: Train the engagement predictor
+
+From the project root with the backend virtual environment active, run:
+
 ```bash
-python train_engagement_rf.py
+python backend/train/train_engagement_rf.py
 ```
-Prints MAE and R² — put these in your deck too. Restart the backend to pick up the new model.
+
+The script prints MAE and R² and saves the model under `backend/ml/saved_models/`. Restart the backend to pick up the trained model.
 
 ---
 

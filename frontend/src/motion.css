@@ -44,7 +44,7 @@
   .preview-photo { opacity: 0; }
   .preview-photo[data-loaded="true"] { animation: photo-in 530ms var(--enter) both; }
   .preview-copy[data-generated="true"] { animation: appear 400ms ease both; }
-  .caption-progress, .notice, .estimate-result, .comment { animation: arrive 300ms var(--enter) both; }
+  .caption-progress, .feedback-result, .notice, .estimate-result, .comment { animation: arrive 300ms var(--enter) both; }
   .progress-track::after { animation: loading-sweep 1.25s ease-in-out infinite; }
   .spinner { animation: spin 750ms linear infinite; }
 
