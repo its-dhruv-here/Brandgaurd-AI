@@ -2,6 +2,10 @@
 
 BrandGuard is a React and FastAPI workspace for drafting social posts, generating captions from images, estimating engagement, and reviewing flagged comments.
 
+## Live demo
+
+[Open BrandGuard on GitHub Pages](https://its-dhruv-here.github.io/Brandgaurd-AI/). The demo runs image captioning, draft feedback, and comment moderation on your device. The first use of each AI feature downloads its model. Saved posts and review decisions stay in your browser. Estimated likes require a trained model in the local Python setup below.
+
 ## Run locally
 
 Use Python 3.11 or 3.12 and Node.js 22. Start the backend and frontend in separate terminals from the project root.

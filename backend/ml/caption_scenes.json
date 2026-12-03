@@ -1,0 +1,144 @@
+{
+  "scenes": [
+    [
+      "pizza|flatbread",
+      {
+        "hook": "Pick a side before the first slice.",
+        "story": "This is where 'just one slice' gets tricky.",
+        "question": "Are you going for the crust first or saving it for last?",
+        "playful": "The last slice has entered negotiations.",
+        "polished": "A slice worth sitting down for.",
+        "professional": "The ingredients are on full display."
+      }
+    ],
+    [
+      "dog|puppy|retriever|cat|kitten",
+      {
+        "hook": "Some faces deserve the whole frame.",
+        "story": "One look and suddenly this is their account.",
+        "question": "What would you caption that expression?",
+        "playful": "The star of the feed has arrived.",
+        "polished": "A small moment that deserves a second look.",
+        "professional": "A portrait with a clear subject and plenty of personality."
+      }
+    ],
+    [
+      "runn(?:ing|er)|athlet\\w*|gym|treadmill|workout",
+      {
+        "hook": "The finish gets the cheers. The stride earns them.",
+        "story": "One movement is easy to miss. The work adds up.",
+        "question": "What are you working toward in your next session?",
+        "playful": "Someone forgot to tell the legs it was a photo.",
+        "polished": "Focus, captured in motion.",
+        "professional": "This frame puts the stride in focus."
+      }
+    ],
+    [
+      "car|automobile|sedan|convertible|vehicle|motorcycle",
+      {
+        "hook": "Some cars make you take the long way home.",
+        "story": "The details are the reason to give this car a second look.",
+        "question": "What caught your eye first, the shape or the color?",
+        "playful": "This is my excuse for taking the scenic route.",
+        "polished": "A closer look at the lines that give this car its character.",
+        "professional": "A closer look at the shape and finish of the car."
+      }
+    ],
+    [
+      "clothes|clothing|garment\\w*|wardrobe|shirt\\w*|dress\\w*|outfit\\w*",
+      {
+        "hook": "Start with the piece you would wear again tomorrow.",
+        "story": "One piece can set the direction for an entire outfit.",
+        "question": "Which piece would you build an outfit around?",
+        "playful": "The 'nothing to wear' argument is losing ground.",
+        "polished": "A closer look at what makes a wardrobe come together.",
+        "professional": "Start with the pieces that set the direction for the outfit."
+      }
+    ],
+    [
+      "skin ?care|serum|cleanser|cosmetic\\w*|lotions?|beauty",
+      {
+        "hook": "Give the little details a full frame.",
+        "story": "Sometimes the simplest way to show a product is to give it room.",
+        "question": "Which detail did you notice first?",
+        "playful": "The products called. They wanted their own photo.",
+        "polished": "A study in form and finish.",
+        "professional": "A simple way to show a product lineup."
+      }
+    ],
+    [
+      "mugs?|coffees?|tea cups?",
+      {
+        "hook": "A good mug earns a permanent spot on the desk.",
+        "story": "The first sip gets all the credit. The mug does some of the work.",
+        "question": "What would you pour first?",
+        "playful": "This is my formal excuse to make another cup.",
+        "polished": "A small ritual, given its own frame.",
+        "professional": "A closer look at an everyday piece of drinkware."
+      }
+    ],
+    [
+      "laptop|computer|keyboard|headphones|monitor|desk setup",
+      {
+        "hook": "The best part of a setup is the thing you actually use.",
+        "story": "The useful parts of a desk setup often go unnoticed.",
+        "question": "What would you keep if you had to simplify this setup?",
+        "playful": "One quick desk photo before any cables move.",
+        "polished": "A closer look at the tools behind the work.",
+        "professional": "A workspace with the essentials within reach."
+      }
+    ],
+    [
+      "notebooks?|books?|pencils?|pens?|reading|studying",
+      {
+        "hook": "Every good idea needs a place to land.",
+        "story": "Before the work gets complicated, it can start with a single page.",
+        "question": "What are you learning or working on this week?",
+        "playful": "The page is open. That counts as a start.",
+        "polished": "Room for a new idea.",
+        "professional": "A look at the materials for a study session."
+      }
+    ],
+    [
+      "living room|armchairs?|sofas?|couch(?:es)?|interior|dining room",
+      {
+        "hook": "Every room has a spot you would claim first.",
+        "story": "The arrangement gives your eye a path through the room.",
+        "question": "Where would you sit first?",
+        "playful": "I call dibs on the best seat.",
+        "polished": "A closer look at the room and the details that shape it.",
+        "professional": "The layout is the focus of this room photo."
+      }
+    ],
+    [
+      "lakes?|seashore|shore|beach|ocean|boathouse|river",
+      {
+        "hook": "Would you swap your desk for a seat by this water?",
+        "story": "I would give this view five minutes with no plan.",
+        "question": "Who would you bring along for a day by the water?",
+        "playful": "Adding 'stare at the water' to the agenda.",
+        "polished": "A view worth taking in slowly.",
+        "professional": "The waterside setting gives this photo its focus."
+      }
+    ],
+    [
+      "forest|hiking|trail|mountain\\w*|woodland|waterfall",
+      {
+        "hook": "The route is worth its own photo.",
+        "story": "Getting there is a part of the day worth keeping.",
+        "question": "Would you take this route or keep looking for another?",
+        "playful": "I can think of worse reasons to take the long way.",
+        "polished": "Time to take in the landscape.",
+        "professional": "A closer look at the landscape along the route."
+      }
+    ]
+  ],
+  "fallback": {
+    "hook": "Take a second look at this frame.",
+    "story": "One frame. A few details worth noticing.",
+    "question": "What caught your eye first?",
+    "playful": "I want to hear the caption you would give this.",
+    "polished": "A closer look at the details in frame.",
+    "professional": "One image with a clear focal point."
+  }
+}

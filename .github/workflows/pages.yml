@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - frontend/**
+      - backend/ml/caption_scenes.json
       - .github/workflows/pages.yml
   workflow_dispatch:
 
