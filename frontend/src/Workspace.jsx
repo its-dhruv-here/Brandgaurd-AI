@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { addComment, approveComment, getReviewQueue, listPosts, rejectComment } from "./api";
+import { addComment, approveComment, getReviewQueue, IS_FRONTEND_PREVIEW, listPosts, rejectComment } from "./api";
 import { DEMO_COMMENTS } from "./Demo";
 import { Icon, Notice, Spinner, useLongWait } from "./ui";
 
@@ -13,7 +13,7 @@ const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFrac
 
 function useCollection(load) {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!IS_FRONTEND_PREVIEW);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const request = useRef(0);
@@ -36,6 +36,7 @@ function useCollection(load) {
   }
 
   useEffect(() => {
+    if (IS_FRONTEND_PREVIEW) return;
     refresh();
     return () => { request.current += 1; };
   }, [load]);
@@ -51,7 +52,7 @@ function WorkspaceHeading({ title, description, loading, busy, refresh, headingR
         <p>{description}</p>
       </div>
       <div className="workspace-actions">
-        <button type="button" className="button button--outline" disabled={loading || busy} onClick={refresh}>
+        <button type="button" className="button button--outline" disabled={IS_FRONTEND_PREVIEW || loading || busy} onClick={refresh}>
           {loading ? <Spinner /> : <Icon name="refresh" size={17} />} Refresh
         </button>
         {children}
@@ -208,8 +209,8 @@ export function Posts() {
             </div>
           )}
           {!loading && !error && posts.length === 0 && (
-            <EmptyState icon="layers" title="No posts yet" action="Go to Draft" href="#create">
-              Save your first draft to start checking comments on it.
+            <EmptyState icon="layers" title={IS_FRONTEND_PREVIEW ? "Posts require the API" : "No posts yet"} action="Go to Draft" href="#create">
+              {IS_FRONTEND_PREVIEW ? "You can compose and preview a post in Draft." : "Save your first draft to start checking comments on it."}
             </EmptyState>
           )}
         </div>
@@ -312,8 +313,8 @@ export function Moderation() {
             </div>
           )}
           {!loading && !error && queue.length === 0 && (
-            <EmptyState icon="shield" title="You’re all caught up" action="View posts" href="#posts">
-              Check a comment in Posts to see if it needs review.
+            <EmptyState icon="shield" title={IS_FRONTEND_PREVIEW ? "Moderation requires the API" : "You’re all caught up"} action="View posts" href="#posts">
+              {IS_FRONTEND_PREVIEW ? "A connected API is needed to check comments and review flagged results." : "Check a comment in Posts to see if it needs review."}
             </EmptyState>
           )}
         </div>

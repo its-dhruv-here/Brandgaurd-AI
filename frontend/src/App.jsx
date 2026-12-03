@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { getHealth } from "./api";
+import { getHealth, IS_FRONTEND_PREVIEW } from "./api";
 import Composer from "./Composer";
 import { DemoGuide } from "./Demo";
 import { Moderation, Posts } from "./Workspace";
@@ -18,7 +18,7 @@ function getView() {
 
 export default function App() {
   const [view, setView] = useState(getView);
-  const [connection, setConnection] = useState("checking");
+  const [connection, setConnection] = useState(IS_FRONTEND_PREVIEW ? "preview" : "checking");
   const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [announcement, setAnnouncement] = useState(null);
   const announcementId = useRef(0);
@@ -40,6 +40,7 @@ export default function App() {
   }, [view.id]);
 
   useEffect(() => {
+    if (IS_FRONTEND_PREVIEW) return;
     let active = true;
     const update = (status) => {
       if (active) setConnection(status);
@@ -55,7 +56,9 @@ export default function App() {
     return () => window.clearTimeout(timeout);
   }, [announcement]);
 
-  const connectionLabel = { checking: "Checking API", connected: "API connected", offline: "API offline" }[connection];
+  const connectionLabel = {
+    checking: "Checking API", connected: "API connected", offline: "API offline", preview: "Frontend preview",
+  }[connection];
 
   function openPosts() {
     setAnnouncement({ id: ++announcementId.current, text: "Post saved. You can now check a comment." });
@@ -63,7 +66,7 @@ export default function App() {
   }
 
   function checkConnection() {
-    if (connection === "checking") return;
+    if (connection === "checking" || IS_FRONTEND_PREVIEW) return;
     setConnection("checking");
     setConnectionAttempt((attempt) => attempt + 1);
   }
@@ -94,6 +97,9 @@ export default function App() {
       </header>
 
       <main className="content" id="main-content" ref={mainRef} tabIndex={-1}>
+        {IS_FRONTEND_PREVIEW && (
+          <p className="offline-notice">Try the sample photos and draft a caption. AI features and saving posts require the Python API.</p>
+        )}
         {connection === "offline" && (
           <div className="offline-notice" role="status">
             <span>The API is offline. Start FastAPI on port 8000 to generate captions or check comments.</span>
@@ -108,8 +114,9 @@ export default function App() {
       </main>
 
       <footer className="page-footer">
-        <button type="button" className={`connection connection--${connection}`} title="Check API connection"
-          aria-disabled={connection === "checking"} onClick={checkConnection}>
+        <button type="button" className={`connection connection--${connection}`}
+          title={IS_FRONTEND_PREVIEW ? undefined : "Check API connection"}
+          aria-disabled={connection === "checking" || IS_FRONTEND_PREVIEW} onClick={checkConnection}>
           <span className="connection-dot" /><span role="status">{connectionLabel}</span>
         </button>
       </footer>

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { IS_FRONTEND_PREVIEW } from "./api";
 import { Icon } from "./ui";
 
 export const DEMO_COMMENTS = [
@@ -67,10 +68,16 @@ export function DemoGuide({ dialogRef }) {
         </button>
       </form>
       <h2 id="help-title">Class demo</h2>
-      <ol className="guide-steps">
-        {steps.map(({ title, detail }) => <li key={title}><strong>{title}</strong><p>{detail}</p></li>)}
-      </ol>
-      <p className="guide-note">BLIP writes the caption from the photo. The comment classifier flags text for human review. Both use the local API.</p>
+      {IS_FRONTEND_PREVIEW ? (
+        <p className="guide-note">Choose a sample photo, select Use sample caption, and edit the text to see your post preview.</p>
+      ) : (
+        <>
+          <ol className="guide-steps">
+            {steps.map(({ title, detail }) => <li key={title}><strong>{title}</strong><p>{detail}</p></li>)}
+          </ol>
+          <p className="guide-note">BLIP writes the caption from the photo. The comment classifier flags text for human review. Both use the API.</p>
+        </>
+      )}
       <a href="#create" className="button button--primary" onClick={() => dialogRef.current.close()}>
         Go to Draft <Icon name="arrowRight" size={16} />
       </a>

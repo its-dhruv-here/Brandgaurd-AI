@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPost, generateCaption, predictEngagement } from "./api";
+import { createPost, generateCaption, IS_FRONTEND_PREVIEW, predictEngagement } from "./api";
 import { DraftIntro } from "./Demo";
 import SampleGallery, { SAMPLE_PHOTOS } from "./SampleGallery";
 import { Icon, Notice, Spinner, useLongWait } from "./ui";
@@ -319,7 +319,7 @@ export default function Composer({ active, onPublish }) {
 
   async function handlePublish(event) {
     event.preventDefault();
-    if (!draft.caption.trim() || busy.publish || busy.caption) return;
+    if (IS_FRONTEND_PREVIEW || !draft.caption.trim() || busy.publish || busy.caption) return;
     setPublishError("");
     setPending("publish", true);
     try {
@@ -366,7 +366,7 @@ export default function Composer({ active, onPublish }) {
               <div id="caption-count" className="character-count">{draft.caption.length.toLocaleString()} / {CAPTION_LIMIT.toLocaleString()}</div>
             </div>
             <Upload input={imageInput} file={file} imageUrl={imageUrl} error={imageError} onSelect={selectFile} disabled={busy.publish} />
-            {file && (
+            {file && !IS_FRONTEND_PREVIEW && (
               <div className="tone-row">
                 <label htmlFor="tone">Caption tone</label>
                 <div className="select-wrap">
@@ -392,7 +392,7 @@ export default function Composer({ active, onPublish }) {
 
             <footer className="composer-footer">
               <span className="save-label">Reloading clears the draft.</span>
-              <button type="submit" className="button button--primary" disabled={!draft.caption.trim() || busy.publish || busy.caption}>
+              <button type="submit" className="button button--primary" disabled={IS_FRONTEND_PREVIEW || !draft.caption.trim() || busy.publish || busy.caption}>
                 {busy.publish ? "Saving…" : "Save post"} {busy.publish ? <Spinner /> : <Icon name="arrowRight" size={18} />}
               </button>
             </footer>
@@ -403,7 +403,7 @@ export default function Composer({ active, onPublish }) {
           <Preview caption={draft.caption} imageUrl={imageUrl} fileName={file?.name}
             captionRevision={captionRevision} onImageError={handlePreviewError} />
           <DraftFeedback hashtagCount={hashtagCount} hasCta={draft.hasCta} readOnly={busy.publish}
-            onCtaChange={(hasCta) => updateDraft({ hasCta })} disabled={!draft.caption.trim() || busy.publish || busy.caption}
+            onCtaChange={(hasCta) => updateDraft({ hasCta })} disabled={IS_FRONTEND_PREVIEW || !draft.caption.trim() || busy.publish || busy.caption}
             pending={busy.review} review={review} error={reviewError} onReview={handleReview} />
         </div>
       </div>

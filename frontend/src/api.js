@@ -1,4 +1,5 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+export const IS_FRONTEND_PREVIEW = import.meta.env.MODE === "pages" && !API_BASE;
 
 async function request(path, fields, signal) {
   const body = fields && new FormData();
